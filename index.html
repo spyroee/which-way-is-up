@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which Way Is Up</title>
+<meta name="description" content="If the dam above you broke tonight, which way would you run, and when would it be too late? A flood simulator that answers for one door at a time.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffb45e'/%3E%3Cpath d='M16 5l9 11h-5.5v11h-7V16H7z' fill='%23090a0d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Map of the city at night. Each light is a building."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<canvas id="world" hidden aria-label="World map drawn only with dams"></canvas>
+
+<header>
+  <button id="mark" title="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 9.2h-5V21H9v-8.800H4z"/></svg>Which way is up</button>
+  <nav><button id="goDerna">Derna 2023</button><button id="goWorld">Any dam on Earth</button><button id="goLimits">What this can't do</button></nav>
+</header>
+
+<section id="say" aria-live="polite"><p id="line"></p><p id="sub"></p><div id="acts"></div></section>
+
+<section id="hud" hidden>
+  <div id="clock"><b id="mmss">0:00</b><span>after the dam breaks</span></div>
+  <dl>
+    <div class="ok"><dt>can still walk out</dt><dd id="nOk">0</dd></div>
+    <div class="late"><dt>dry, but too late</dt><dd id="nLate">0</dd></div>
+    <div class="wet"><dt>under water</dt><dd id="nWet">0</dd></div>
+  </dl>
+</section>
+
+<section id="bar" hidden>
+  <button id="play" aria-label="Play or pause"></button>
+  <div id="track"><canvas id="curve"></canvas><div id="head"></div>
+    <button id="siren" aria-label="Siren. Drag, or use the arrow keys, to choose the minute it sounds"><i></i><span id="sirenText">siren</span></button></div>
+</section>
+
+<aside id="here" hidden>
+  <button class="x" data-close="here" aria-label="Close">×</button>
+  <svg id="hereArrow" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48"/><path d="M0-36L25-4H10V34H-10V-4H-25Z"/><text y="-39" id="hereN">N</text></svg>
+  <h2 id="hereHead"></h2><p id="hereBody"></p>
+  <button id="print" class="main">Print the floor card</button>
+  <label class="lang">Card language <select id="lang"></select></label>
+</aside>
+
+<section id="pick" hidden>
+  <h1>The world, drawn by its dams</h1>
+  <p id="pickCount"></p>
+  <input id="find" type="search" placeholder="Find a dam or a river" autocomplete="off" aria-label="Find a dam or a river">
+  <ul id="hits"></ul>
+  <form id="form" hidden>
+    <h2 id="fName"></h2><p id="fWhere"></p>
+    <label>Height of water <span><input id="fH" type="number" min="3" max="340" step="1" required> m</span></label>
+    <label>Water held back <span><input id="fV" type="number" min="0.01" max="200000" step="any" required> million m³</span></label>
+    <p id="fNote"></p>
+    <button class="main" type="submit">Break it, on this computer</button>
+  </form>
+</section>
+
+<section id="busy" hidden><p id="busyLine"></p><progress id="busyBar" max="1" value="0"></progress><p id="busySub"></p><button id="cancel">Stop</button></section>
+
+<dialog id="limits">
+  <button class="x" data-close="limits" aria-label="Close">×</button>
+  <h2>What this can't do</h2>
+  <ul>
+    <li><b>It is not a warning system.</b> It doesn't know whether any dam is in danger. It answers one question: if it broke, which way and how long?</li>
+    <li><b>It is not an official plan.</b> If your town has an evacuation map, use that. If it doesn't, take this to the people who should make one.</li>
+    <li><b>The ground is coarse.</b> One map cell is about 30 m wide, from space radar. It misses walls, narrow streets and underpasses. Buildings don't block the water here.</li>
+    <li><b>Arrival times are estimates.</b> For Derna the model says 30 to 35 minutes to the city, depending on how rough the ground is. Local reports say about 30.</li>
+    <li><b>It assumes the worst.</b> The dam opens fully in 6 minutes with a full reservoir, and dams further down fail too.</li>
+    <li><b>Walking is simplified.</b> People walk at 60 % of a fit adult's speed, after 3 minutes to wake up and leave. Crowds, rain, darkness and disability are not modelled.</li>
+    <li><b>Card translations were written by AI</b> and haven't been checked by native speakers yet.</li>
+  </ul>
+  <p>Sources, tests and the comparison with the 2023 flood are in the <a id="repo" href="https://github.com/" target="_blank" rel="noopener">project repository</a>.</p>
+</dialog>
+<footer id="credit">Ground: SRTM and others via Terrain Tiles on AWS. Buildings © OpenStreetMap contributors. This is a simulation.</footer>
+<section id="card" aria-hidden="true"></section>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
