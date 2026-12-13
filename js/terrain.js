@@ -23,36 +23,38 @@ export function findToe({ nx, ny, dx, z }, cx, cy, radius = 350) {
   return best;
 }
 
-// Space radar sees bridges, walls and gorge sides as solid ground and would hold water back where a
-// river really runs. Find the easiest way out to the map edge or the sea (priority flood) and cut a
-// channel along it that never climbs. Dams further down are cut too: the worst case is that they fail.
-export function carveChannel({ nx, ny, z }, start, sink, width = 1) {
+// The easiest way for water to get from `start` to the map edge or the sea (priority flood).
+export function drainPath({ nx, ny, z }, start, sink) {
   const N = nx * ny, parent = new Int32Array(N).fill(-2), heap = new Heap(8192);
-  const push = (i, key, p) => { parent[i] = p; heap.push(key, i); };
-  for (let i = 0; i < N; i++) if (sink[i]) push(i, z[i], -1);
+  for (let i = 0; i < N; i++) if (sink[i]) { parent[i] = -1; heap.push(z[i], i); }
   while (heap.n) {
     const i = heap.pop(), key = heap.key; if (i === start) break;
     const x = i % nx, y = (i / nx) | 0;
     for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
       const X = x + k, Y = y + j; if ((!j && !k) || X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
       const m = Y * nx + X; if (parent[m] !== -2) continue;
-      push(m, Math.max(key, z[m]) + (j && k ? 1e-3 : 0), i);
+      parent[m] = i; heap.push(Math.max(key, z[m]) + (j && k ? 1e-3 : 0), m);
     }
   }
-  const path = []; let i = start, level = z[start], cut = 0;
-  while (i >= 0 && path.length < N) {
-    path.push(i);
-    if (z[i] > level) {
-      cut = Math.max(cut, z[i] - level);
-      const x = i % nx, y = (i / nx) | 0;
-      for (let j = -width; j <= width; j++) for (let k = -width; k <= width; k++) {
-        const X = x + k, Y = y + j; if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
-        const m = Y * nx + X; if (z[m] > level) z[m] = level;
-      }
-    } else level = z[i];
-    i = parent[i];
+  const path = []; for (let i = start; i >= 0 && path.length < N; i = parent[i]) path.push(i);
+  return path;
+}
+
+// Space radar sees bridges, walls and gorge sides as solid ground and would hold water back where a
+// river really runs. Cut a channel along the path that never climbs. Dams further down are cut too:
+// the worst case is that they fail as well.
+export function carveChannel({ nx, ny, z }, path, width = 1) {
+  let level = z[path[0]], cut = 0;
+  for (const i of path) {
+    if (z[i] <= level) { level = z[i]; continue; }
+    cut = Math.max(cut, z[i] - level);
+    const x = i % nx, y = (i / nx) | 0;
+    for (let j = -width; j <= width; j++) for (let k = -width; k <= width; k++) {
+      const X = x + k, Y = y + j; if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
+      const m = Y * nx + X; if (z[m] > level) z[m] = level;
+    }
   }
-  return { path, deepestCut: cut };
+  return cut;
 }
 
 // Where water leaves the map: the outer ring, plus any large connected area at or below sea level.

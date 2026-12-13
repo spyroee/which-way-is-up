@@ -2,7 +2,7 @@
 import { Flood, G } from '../js/solver.js';
 import { breach } from '../js/breach.js';
 import { lastCall, route, tobler } from '../js/escape.js';
-import { carveChannel, makeSink, project, unproject } from '../js/terrain.js';
+import { carveChannel, drainPath, makeSink, project, unproject } from '../js/terrain.js';
 
 let failed = 0;
 const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${name}  ${detail}`); };
@@ -59,7 +59,7 @@ const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? 'pa
 }
 { // 7. A wall across a valley is cut, and the channel never climbs.
   const nx = 40, ny = 21, z = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) z[y * nx + x] = 100 - x + Math.abs(y - 10) * 5 + (x === 20 ? 30 : 0);
-  const g = { nx, ny, z }, { sink } = makeSink(g), { path } = carveChannel(g, 10 * nx + 5, sink); let up = 0; for (let i = 1; i < path.length; i++) up = Math.max(up, z[path[i]] - z[path[i - 1]]);
+  const g = { nx, ny, z }, { sink } = makeSink(g), path = drainPath(g, 10 * nx + 5, sink); carveChannel(g, path); let up = 0; for (let i = 1; i < path.length; i++) up = Math.max(up, z[path[i]] - z[path[i - 1]]);
   check('channel through a downstream wall never climbs', up <= 0, `${path.length} cells`);
 }
 { const [x, y] = project(32.6594, 22.5771, 12), [la, lo] = unproject(x, y, 12); check('map projection round trip', Math.hypot(la - 32.6594, lo - 22.5771) < 1e-9, 'ok'); }
