@@ -22,7 +22,7 @@ The cameras left. The problem didn't:
 
 ## What it does
 
-1. **Derna, one home.** You hear the water and pick a direction. Then it shows what happened to all 36.
+1. **Derna, one home.** A label shows where the roar is coming from. You pick a direction to run, and then see how all 36 directions would have ended.
 2. **The shadow.** Ahead of the water runs a red area: homes that are still dry, but already too late to leave on foot. In this simulation it covers more than 20 times as many homes as the water does at the worst second.
 3. **The siren.** Drag it along the timeline and see how many homes get out. In this simulation any siren in the first 25 minutes gets everyone out, if they know the way.
 4. **Any dam on Earth.** Pick one of 41,135 dams. Your own computer loads the ground, simulates the flood and works out every escape.
@@ -57,6 +57,10 @@ No libraries, no build step, no API keys. About 950 long lines of JavaScript in 
 5. **Homes.** Buildings and towns come from OpenStreetMap vector tiles, read by a small decoder of our own (`js/osm.js`).
 6. **Picture.** Raw WebGL2. Each light is one mapped building (`js/view.js`).
 
+![One door in Whaley Bridge, England: go north-west, 110 metres, within 5 minutes.](docs/one-door.jpg)
+
+![The floor card in English and Arabic](docs/card.jpg)
+
 ## Does it match the real flood?
 
 We compared it with what was published about Derna. Run `node tools/validate.mjs <data dir>` to repeat it.
@@ -77,8 +81,9 @@ Time and area are close. **The number of buildings is too low**, so read our cou
 - **It is not an official plan.** If your town has an evacuation map, use that one.
 - **The ground is coarse**, about 30 m per cell. Walls, narrow streets and underpasses are missing. Buildings don't slow the water or block the way.
 - **It assumes a bad case.** The dam is full and opens completely in 6 minutes, and dams further down fail too.
+- **The arrow is a straight line** to the dry ground you can reach. The real path can bend, so the card also has a small map of it.
 - **People are simplified.** One walking speed and 3 minutes to get out of the door. No crowds, rain, darkness or disability.
-- **Very large dams are beyond the data** behind the breach equation. The app says so when you pick one.
+- **Very large dams are beyond the data** behind the breach equation. The app says so after the run. It also stops after about 45 seconds of computing, so the far end of a very long flood can be missing.
 - **Live runs depend on free public servers** for the ground and the buildings. If the building server is down, the water and routes still work but the homes are missing. Many dams have no recorded height, so the app makes a guess, says so, and lets you correct it.
 - **The card hasn't been tested with people.** We don't know yet if a family would keep it or follow it. That is the next thing to find out.
 - **The translations were written by AI.** No native speaker has checked them yet, so don't hand them out.
