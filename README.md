@@ -116,4 +116,4 @@ All code was written during the hackathon. No older code was reused.
 - Buildings and places: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). `data/derna.bin.gz` contains this data.
 - Dams: [Global Dam Watch v1.0](https://doi.org/10.6084/m9.figshare.25988293), CC BY 4.0. `data/dams.json.gz` is a shortened copy.
 - Typeface: Overpass, SIL Open Font License, see `fonts/LICENSE-OFL.txt`.
-- The Toddbrook (Whaley Bridge) run in the video uses the height, volume and number of people evacuated from [Wikipedia](https://en.wikipedia.org/wiki/Toddbrook_Reservoir). The dam did not fail in 2019. That scene is a what-if.
+- The Toddbrook (Whaley Bridge) run in the video uses the height, volume and number of people evacuated from [Wikipedia](https://en.wikipedia.org/wiki/Toddbrook_Reservoir). The dam did not fail in 2019. That scene is a what-if. It was computed before filming. A live run takes about 20 to 50 seconds, depending on the dam and the computer.
