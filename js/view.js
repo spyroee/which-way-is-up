@@ -3,7 +3,7 @@
 const BIG = 1e9;
 
 const GROUND_VS = `#version 300 es
-precision highp float; precision highp sampler2D;
+precision highp float; precision highp int; precision highp sampler2D;
 uniform mat4 uM; uniform sampler2D uG, uW0, uW1; uniform ivec2 uN; uniform int uStep, uCols; uniform float uDx, uLift, uMix;
 out vec2 vG; out float vDist;
 float dq(float q){ q = q * 255.0 / 36.0; return q * q; }
@@ -16,7 +16,7 @@ void main(){
 }`;
 
 const GROUND_FS = `#version 300 es
-precision highp float; precision highp sampler2D;
+precision highp float; precision highp int; precision highp sampler2D;
 in vec2 vG; in float vDist; out vec4 o;
 uniform sampler2D uG, uW0, uW1; uniform ivec2 uN; uniform float uT, uMix, uGround, uShadow, uSafe, uTime, uIv, uFar, uReact;
 float dq(float q){ q = q * 255.0 / 36.0; return q * q; }
@@ -54,7 +54,7 @@ void main(){
 }`;
 
 const LIGHT_VS = `#version 300 es
-precision highp float; precision highp sampler2D;
+precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec4 aP; layout(location=1) in float aS; // x, y, arrival, last | seed
 uniform mat4 uM; uniform sampler2D uG; uniform ivec2 uN; uniform float uDx, uLift, uT, uShadow, uTime, uPx, uFade, uOn, uReact, uDim;
 out vec3 vC; out float vA;
@@ -69,7 +69,7 @@ void main(){
   gl_PointSize = clamp(uPx * (0.85 + 0.5 * fract(aS * 3.7)) / gl_Position.w, 1.6, 30.0) * mix(1.0, 1.35, late * (1.0 - gone));
 }`;
 const DOT_VS = `#version 300 es
-precision highp float; precision highp sampler2D;
+precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; // x, y, size, lift | colour
 uniform mat4 uM; uniform sampler2D uG; uniform ivec2 uN; uniform float uDx, uLift, uPx; out vec3 vC; out float vA;
 void main(){ ivec2 c = clamp(ivec2(aP.xy), ivec2(0), uN - 1); float z = max(texelFetch(uG, c, 0).r, 0.0); vec2 p = (aP.xy - 0.5 * vec2(uN)) * uDx;

@@ -19,6 +19,7 @@ nav button:hover, nav button.on { color: var(--ink); border-color: var(--lamp); 
 
 #say { position: fixed; left: 26px; bottom: 132px; width: min(620px, calc(100vw - 52px)); z-index: 4; pointer-events: none; opacity: 0; transition: opacity .5s; text-shadow: 0 0 18px #000, 0 0 4px #000; }
 #say.on { opacity: 1; }
+#say::before { content: ''; position: absolute; z-index: -1; inset: -90px -130px -190px -140px; background: radial-gradient(closest-side, #030406f0 35%, #030406b8 62%, transparent); pointer-events: none; }
 #line { font-size: clamp(27px, 3.5vw, 46px); line-height: 1.12; font-weight: 800; letter-spacing: -.012em; text-wrap: balance; }
 #sub { margin-top: 13px; font-size: clamp(16px, 1.35vw, 20px); color: #d5d3cf; max-width: 33em; text-wrap: pretty; }
 #line em, #sub em { font-style: normal; color: var(--late); } #line i, #sub i { font-style: normal; color: var(--water); } #line b, #sub b { color: var(--lamp); font-weight: inherit; }
