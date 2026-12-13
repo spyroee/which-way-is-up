@@ -22,7 +22,8 @@ const mins = (s) => Math.max(0, Math.round(s / 60)), nf = (n) => n.toLocaleStrin
 const metres = (gx, gy) => [(gx - S.scene.nx / 2) * S.scene.dx, (gy - S.scene.ny / 2) * S.scene.dx];
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], compass = (deg) => COMPASS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 const below = (arr, v) => { let a = 0, b = arr.length; while (a < b) { const m = (a + b) >> 1; if (arr[m] < v) a = m + 1; else b = m; } return a; }; // how many are < v
-const gunzip = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+// Some hosts unzip .gz files on the way, some don't, so look at the first two bytes.
+const gunzip = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, 2); return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
 
 // ---------- a simulation result becomes a scene
 function open(o) {
@@ -100,29 +101,29 @@ const depthAt = (c, t) => { const s = S.scene, b = ((((c / s.nx) | 0) >> 4) * Ma
 const HOME = 5883; // a building beside the Sahaba mosque
 async function story() {
   const me = ++S.run, live = () => me === S.run, s = open(S.derna); S.mode = 'story'; screen('map'); $('hud').hidden = true; showBar(false);
-  const hx = s.homes[HOME * 2] / 64, hy = s.homes[HOME * 2 + 1] / 64, hc = (hy | 0) * s.nx + (hx | 0), wake = s.last[hc] - 40, [cx, cy] = cellOf(32.7595, 22.6395);
+  const hx = s.homes[HOME * 2] / 64, hy = s.homes[HOME * 2 + 1] / 64, hc = (hy | 0) * s.nx + (hx | 0), wake = s.last[hc] - 40, [cx, cy] = cellOf(32.7595, 22.6395), aside = innerWidth > 900 ? 10 : 0;
   Object.assign(view.look, { lift: 0, ground: 0, safe: 0, shadow: 0, on: 0, dim: 0, react: S.react, size: 26, fade: 20 }); Object.assign(view.cam, { yaw: 0, pitch: 1.57, h: 0 }); fly(cx, cy, 7200, 1.57, 0, 0.001);
   say(''); lookTo({ on: 1 }, 4.5); fly(cx, cy, 6100, 1.57, 0, 6); await wait(1.4); if (!live()) return;
   await say('Derna, Libya. September 2023.', `Every light is a real building. There are ${nf(s.homes.length / 2)} of them.`, ['Go on']); if (!live()) return;
 
   for (;;) { // choose a direction
-    S.t = wake; S.dots = []; S.rate = 0; S.walkers = false; view.look.shadow = 0; view.look.safe = 0; lookTo({ ground: 0, lift: 0 }, 1.2); fly(hx, hy, 2100, 1.57, 0, 2.4);
+    S.t = wake; S.dots = []; S.rate = 0; S.walkers = false; view.look.shadow = 0; view.look.safe = 0; lookTo({ ground: 0, lift: 0 }, 1.2); fly(hx - aside, hy + 1, 2100, 1.57, 0, 2.4);
     S.labels = [label('you are here', hx, hy, 'you'), label('((( the sound', hx - 11, hy + 10.5, 'sound')];
     say('This one is your home.', 'It is the middle of the night. Something is roaring down the valley from the south-west, and it is getting louder. You can run one way. <b>Tap the place you would run to.</b>');
     document.body.classList.add('choose'); const tap = await new Promise((r) => { S.onTap = r; }); S.onTap = null; document.body.classList.remove('choose'); if (!live() || !tap) return;
     const ang = Math.atan2(tap[0] - hx, hy - tap[1]), w = straight(hx, hy, ang, wake, Math.max(60, Math.hypot(tap[0] - hx, tap[1] - hy) * s.dx)); await runStraight(w, wake, live); if (!live()) return;
     const got = w.end === 'dry', took = Math.max(0, w.t - wake), deep = deepest(w.c);
-    const again = await say(got ? 'You got out.' : w.shore ? 'You reached the sea. <i>The water came after you.</i>' : 'The water caught up with you.', got ? 'Most people who try this do not. Here is every direction you could have run.' : `You were out for ${mmss(took)} minutes. It rose to ${deep.toFixed(1)} m where you stood.`, ['Show every direction', 'Try again']); if (!live()) return; if (again === 0) break;
+    const again = await say(got ? 'You got out.' : w.shore ? 'You reached the sea. <i>The water came after you.</i>' : 'The water caught up with you.', got ? 'You found one of the few directions that work. Here are all of them.' : `You were out for ${mmss(took)} minutes. It rose to ${deep.toFixed(1)} m where you stood.`, ['Show every direction', 'Try again']); if (!live()) return; if (again === 0) break;
   }
   const rays = compassRays(hx, hy, wake), good = rays.filter((r) => r.end === 'dry'); S.rays = rays;
   S.t = wake; S.dots = []; say('', ''); const st = { k: 0 }; S.drawRays = () => rays.flatMap((r) => trail(r.P, wake + (r.P[r.P.length - 1][2] - wake) * st.k, r.end === 'dry' ? [0.42, 0.95, 0.52] : [1, 0.20, 0.13], r.end === 'dry' ? 13 : 9, 2)); fly(hx - 4, hy + 2, 1180, 1.57, 0, 2.4); await tween(st, { k: 1 }, 3.4); if (!live()) return;
-  await say(`${good.length} of 36 directions get out.`, `They lead ${compass(good.reduce((a, r) => a + r.deg, 0) / good.length)}, uphill, almost <b>towards</b> the sound. Nearly everyone runs away from it.`, ['Show me the ground']); if (!live()) return;
+  await say(`${good.length} of 36 directions get out.`, `They lead ${compass(good.reduce((a, r) => a + r.deg, 0) / good.length)}, uphill, almost <b>towards</b> the sound. The other ${36 - good.length} end in the water.`, ['Show me the ground']); if (!live()) return;
 
   S.labels = [label('you were here', hx, hy, 'you')]; const r = route({ nx: s.nx, dx: s.dx, z: s.z, next: s.next }, hc, S.pace); S.t = 0; lookTo({ ground: 1, lift: 2.2, safe: 1 }, 3.2); fly(hx, hy, 1750, 0.66, 0.25, 3.6);
   await say('Which way is up?', `The green lines are ground the water never reached. It was <b>${Math.round(r.length)} metres</b> away. On a dark street, nothing tells you that.`, ['See the whole city']); if (!live()) return;
 
   S.drawRays = null; await cityRun(live, cx, cy); if (!live()) return; await sirenScene(live, cx, cy); if (!live()) return;
-  const go = await say('The news left Derna. <b>The dams are still there.</b>', 'By 2050 most people on Earth will live downstream of a large dam built in the last century (UN University, 2021). Very few have been told which way to walk.', ['Find a dam near someone you know', 'Stay in Derna']); if (!live()) return; say(''); if (go === 0) toWorld(); else explore();
+  const go = await say('The news moved on. <b>The other dams are still there.</b>', 'By 2050 most people on Earth will live downstream of a large dam built in the last century (UN University, 2021). Nobody should have to guess which way to walk.', ['Find a dam near someone you know', 'Stay in Derna']); if (!live()) return; say(''); if (go === 0) toWorld(); else explore();
 }
 const deepest = (c) => { const s = S.scene; let d = 0; for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) d = Math.max(d, dequant(s.hmax[c + j * s.nx + k] || 0)); return d; };
 const compassRays = (x, y, t0) => Array.from({ length: 36 }, (_, i) => ({ deg: i * 10, ...straight(x, y, i * Math.PI / 18, t0) }));
@@ -229,13 +230,14 @@ $('siren').addEventListener('pointerdown', (e) => { $('siren').setPointerCapture
 $('siren').addEventListener('keydown', (e) => { const k = { ArrowLeft: -60, ArrowRight: 60 }[e.key]; if (k) { setSiren(S.siren + k); S.t = S.siren; play(75); e.preventDefault(); } });
 $('play').onclick = () => { if (S.rate) S.rate = 0; else { if (S.t >= S.end - 1) S.t = S.siren ?? 0; play(S.mode === 'explore' ? S.end / 45 : 62); } };
 $('mark').onclick = $('goDerna').onclick = () => { S.onTap?.(null); story(); }; $('goWorld').onclick = () => { S.onTap?.(null); toWorld(); }; $('goLimits').onclick = () => $('limits').showModal();
+if (location.hostname.endsWith('.github.io')) $('repo').href = `https://github.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`;
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => { const e = $(b.dataset.close); if (e.close) e.close(); else { e.hidden = true; S.dots = []; S.labels = S.labels.filter((l) => l.cls !== 'you' && l.cls !== 'good'); } };
 for (const [k, v] of Object.entries(LANGS)) $('lang').add(new Option(v, k)); $('lang').value = LANGS[navigator.language?.slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
 $('print').onclick = async () => { renderCard($('card'), S.card, $('lang').value); await document.fonts.ready; const i = $('card').querySelector('image'); if (i) await new Promise((r) => setTimeout(r, 60)); print(); };
 $('find').oninput = () => { const q = $('find').value.trim().toLowerCase(); if (!dams || q.length < 2) return $('hits').replaceChildren(); const hit = []; dams.dams.forEach((d, i) => { const n = d[0].toLowerCase(), k = n.startsWith(q) ? 0 : n.includes(q) ? 1 : d[1].toLowerCase().includes(q) ? 2 : d[2].toLowerCase().startsWith(q) ? 3 : 9; if (k < 9) hit.push([k, -d[6], i]); }); hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]); $('hits').replaceChildren(...hit.slice(0, 40).map(([, , i]) => { const d = dams.dams[i], li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small'); s.textContent = d[2]; b.append(title(d), s); b.onclick = () => { world.goto(i); choose(i); }; li.append(b); return li; })); };
 $('form').onsubmit = (e) => { e.preventDefault(); breakDam(dams.dams[world.sel], +$('fH').value, +$('fV').value); }; world.onPick = choose; $('cancel').onclick = () => { worker?.terminate(); S.run++; $('busy').hidden = true; };
 addEventListener('resize', () => { drawCurve(); if (S.mode === 'world') world.resize(); });
-Object.assign(window.__app, { openFile: async (u) => open(unpack(await gunzip(u))), cityRun, sirenScene, story, explore, toWorld, breakDam, stand, choose, setSiren, play, fly, lookTo, say, open, counts, outIfSiren, straight, compassRays, cellOf, label, showBar, screen, trail, tween, wait, renderCard, route, HOME, get dams() { return dams; } });
+Object.assign(window.__app, { openFile: async (u) => open(unpack(await gunzip(u))), cityRun, sirenScene, story, explore, toWorld, breakDam, stand, choose, setSiren, play, fly, lookTo, say, open, counts, outIfSiren, straight, compassRays, cellOf, label, showBar, screen, trail, tween, wait, renderCard, route, HOME }); Object.defineProperty(window.__app, 'dams', { get: () => dams });
 
-S.derna = unpack(await gunzip('data/derna.bin.gz')); await document.fonts.ready; window.__app.ready = true;
+S.derna = unpack(await gunzip('data/derna.bin.gz')); S.derna.name = 'Upper dam, Wadi Derna'; await document.fonts.ready; window.__app.ready = true;
 if (!film) { requestAnimationFrame((n) => { prev = n; loop(n); }); const go = new URLSearchParams(location.search).get('go'); if (go === 'world') { open(S.derna); toWorld(); } else if (go === 'explore') { open(S.derna); view.look.on = 1; explore(); } else story(); }
