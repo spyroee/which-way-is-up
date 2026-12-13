@@ -2,6 +2,8 @@
 
 **If the dam above your street broke tonight, which way would you run, and when would it be too late?**
 
+**[Try it live](https://spyroee.github.io/which-way-is-up/)** · **[Watch the 2-minute demo](https://youtu.be/W0O7gTg-kAk)**
+
 Which Way Is Up breaks a dam in your browser and answers for one door at a time: one direction and one deadline. It works for any of 41,135 dams, needs no server of its own, and prints a card you can tape to the floor by the door.
 
 ![Derna, 41 minutes after the dam breaks. Blue is water. Red homes are dry, but it is already too late to walk out of them.](docs/shadow.jpg)
