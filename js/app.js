@@ -4,6 +4,7 @@ import { dequant } from './run.js';
 import { lastCall, route, tobler } from './escape.js';
 import { project, unproject } from './terrain.js';
 import { World } from './world.js';
+import { homesAndPlaces } from './osm.js';
 import { renderCard, LANGS } from './card.js';
 
 const $ = (id) => document.getElementById(id), INF = Infinity, film = new URLSearchParams(location.search).has('film');
@@ -147,7 +148,7 @@ const cellOf = (lat, lon) => { const s = S.scene, [x, y] = project(lat, lon, s.z
 function explore() {
   S.run++; S.mode = 'explore'; say(''); S.drawRays = null; S.dots = []; const s = S.scene; screen('map'); $('hud').hidden = false; showBar(true); placeLabels();
   let x0 = s.nx, x1 = 0, y0 = s.ny, y1 = 0; const src = s.risk.length > 60 ? s.risk.map((h) => [h.x, h.y]) : Array.from(s.arrival.keys()).filter((i) => s.arrival[i] < INF).map((i) => [i % s.nx, (i / s.nx) | 0]); for (const [x, y] of src) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const span = Math.max((x1 - x0) / Math.max(0.6, innerWidth / innerHeight), y1 - y0) * s.dx; lookTo({ on: 1, ground: 1, lift: span > 30000 ? 3 : 2.2, safe: 0.5, shadow: 1, dim: 1, react: S.react }, 1.5); view.look.size = span > 9000 ? 40 : 26; view.look.fade = span > 9000 ? 60 : 20; fly((x0 + x1) / 2, (y0 + y1) / 2 + 2, Math.max(1500, span * 1.75), 0.95, 0, 2.2);
+  const span = Math.max((x1 - x0) / Math.max(0.6, innerWidth / innerHeight), y1 - y0) * s.dx; lookTo({ on: 1, ground: 1, lift: span > 30000 ? 3 : 2.2, safe: 0.5, shadow: 1, dim: 1, react: S.react }, 1.5); view.look.size = Math.max(12, Math.min(40, s.dx * 0.85)); view.look.fade = view.look.size * 0.8; fly((x0 + x1) / 2, (y0 + y1) / 2 + 2, Math.max(1500, span * 1.75), 0.95, 0, 2.2);
   if (S.t >= S.end - 1) S.t = 0; play(S.end / 45);
 }
 function placeLabels() { const s = S.scene; S.labels = [label(s.name, s.dam[0], s.dam[1], 'dam')]; for (const p of s.places) { if (S.labels.length > 22) break; const a = near(s.arrival, p.x, p.y); if (p.k === 'place_of_worship' ? p.n !== 'مسجد الصحابة' : !p.en && s.name === S.derna.name) continue; if (s.name !== S.derna.name && a === INF && p.k !== 'city' && p.k !== 'town') continue; S.labels.push(label((p.n === 'مسجد الصحابة' ? 'Al-Sahaba mosque' : p.en || p.n) + (a < INF ? `  ${mins(a)} min` : ''), p.x, p.y)); } }
@@ -181,24 +182,15 @@ let worker = null;
 function breakDam(d, H, V) {
   const me = ++S.run; $('busy').hidden = false; $('busyBar').value = 0; $('busyLine').textContent = 'Reading the ground around the dam'; $('busySub').textContent = 'Open elevation data, 16 tiles'; worker?.terminate(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); const t0 = performance.now();
   return new Promise((resolve) => { worker.onerror = (e) => fail(e.message || 'the worker could not start'); const fail = (m) => { $('busy').hidden = true; $('fNote').textContent = 'That didn\'t work: ' + m; resolve(false); };
-    worker.onmessage = ({ data: m }) => { if (me !== S.run) return;
+    worker.onmessage = async ({ data: m }) => { if (me !== S.run) return;
       if (m.stage === 'ground') $('busyBar').value = m.p * 0.15; if (m.stage === 'valley') { $('busyLine').textContent = 'Finding the river through the dam'; $('busyBar').value = 0.18; }
       if (m.stage === 'water') { $('busyLine').textContent = `${mmss(m.t)} after the break`; $('busySub').textContent = `${m.km2.toFixed(1)} km² under water so far. ${Math.round(m.updates / 1e6)} million cell updates, on this computer.`; $('busyBar').value = 0.2 + 0.8 * m.p; }
       if (m.stage === 'error') fail(m.message);
-      if (m.stage === 'done') { $('busy').hidden = true; worker.terminate(); const o = m.o; o.name = title(d); o.homes = new Uint16Array(0); o.places = []; open(o); S.liveMs = performance.now() - t0; explore(); S.big = V > 700 || H > 90 ? ' This dam is bigger than the failures the breach formula was built on, so treat the numbers as rough.' : ''; if (o.capped) note(`Stopped after ${mins(o.until)} simulated minutes to keep your computer responsive.`); people(S.run); resolve(true); } };
+      if (m.stage === 'done') { worker.terminate(); const o = m.o; o.name = title(d); $('busyLine').textContent = 'Finding the homes in its way'; $('busySub').textContent = 'Buildings and towns from OpenStreetMap'; $('busyBar').value = 1;
+        const f = { ...o, arrival: Float32Array.from(o.arrival, (v) => v === 65535 ? INF : v) }, dry = !f.arrival.some((v) => v < INF); let r = null; for (let k = 0; k < 2 && !r; k++) try { r = await homesAndPlaces(f); } catch { /* ask once more */ } if (me !== S.run) return;
+        o.homes = r ? r.homes : new Uint16Array(0); o.places = r ? r.places : []; $('busy').hidden = true; const s = open(o); S.liveMs = performance.now() - t0; explore();
+        $('credit').textContent = [dry ? 'The water did not leave the dam.' : !r ? 'OpenStreetMap is not answering right now, so homes are missing. The water and the routes still work.' : `${nf(s.homes.length / 2)} mapped buildings around this flood, ${nf(s.risk.length)} of them reached.`, r?.left && 'The flood is very wide, so only homes nearest to the dam are loaded.', o.capped && `Stopped after ${mins(o.until)} simulated minutes to keep your computer responsive.`, (V > 700 || H > 90) && 'This dam is bigger than the failures the breach formula was built on, so treat the numbers as rough.', 'A simulation. Ground: Terrain Tiles on AWS. Dams: Global Dam Watch (CC BY 4.0). Buildings © OpenStreetMap contributors.'].filter(Boolean).join(' '); resolve(true); } };
     worker.postMessage({ lat: d[3], lon: d[4], V: V * 1e6, H }); });
-}
-const note = (t) => { $('credit').textContent = t + (S.big || '') + ' Ground: Terrain Tiles on AWS. Dams: Global Dam Watch (CC BY 4.0). Buildings © OpenStreetMap contributors. This is a simulation.'; };
-async function people(me) { // towns and buildings around the flood, from OpenStreetMap
-  const s = S.scene; let x0 = s.nx, x1 = 0, y0 = s.ny, y1 = 0; for (let i = 0; i < s.arrival.length; i++) if (s.arrival[i] < INF) { const x = i % s.nx, y = (i / s.nx) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x1 < x0) return note('The water did not leave the dam.');
-  const p = 14, [n, w] = unproject(s.wx + x0 - p, s.wy + y0 - p, s.zoom), [so, e] = unproject(s.wx + x1 + p, s.wy + y1 + p, s.zoom), bb = `(${so.toFixed(4)},${w.toFixed(4)},${n.toFixed(4)},${e.toFixed(4)})`, km2 = (x1 - x0) * (y1 - y0) * s.dx * s.dx / 1e6; note('Asking OpenStreetMap who lives here…');
-  const one = async (u, q) => { const r = await fetch(u, { method: 'POST', body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(40000) }); if (!r.ok) throw 0; const j = await r.json(); if (!j.elements?.length && j.remark) throw 0; return j.elements; };
-  const ask = async (q) => { try { return await Promise.any(['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'].map((u) => one(u, q))); } catch { try { return await one('https://maps.mail.ru/osm/tools/overpass/api/interpreter', q); } catch { return null; } } };
-  const at = (q) => { const [x, y] = project(q.lat ?? q.center.lat, q.lon ?? q.center.lon, s.zoom); return [x - s.wx, y - s.wy]; }, ok = ([x, y]) => x >= 0 && y >= 0 && x < s.nx && y < s.ny, rank = ['city', 'town', 'suburb', 'village', 'neighbourhood', 'hamlet'];
-  const pl = await ask(`[out:json][timeout:25];node["place"~"^(${rank.join('|')})$"]["name"]${bb};out 400;`); if (me !== S.run) return; if (pl) { s.places = pl.map((q) => { const [x, y] = at(q); return { n: q.tags.name, en: q.tags['name:en'] || '', k: q.tags.place, x, y }; }).filter((q) => ok([q.x, q.y])).sort((a, b) => rank.indexOf(a.k) - rank.indexOf(b.k)); placeLabels(); }
-  if (km2 > 2500) return note('This flood is too wide to load every building, so only towns are shown.');
-  const b = await ask(`[out:json][timeout:28];way["building"]${bb};out center qt 30000;`); if (me !== S.run) return; if (!b) return note('OpenStreetMap is busy right now, so homes are missing. The water and the routes are still right.');
-  const h = b.filter((q) => q.center).map(at).filter(ok); setHomes(Uint16Array.from(h.flatMap(([x, y]) => [Math.min(65535, Math.round(x * 64)), Math.min(65535, Math.round(y * 64))]))); tween(view.look, { on: 1 }, 0.1); note(`${nf(h.length)} mapped buildings around this flood, ${nf(s.risk.length)} of them reached.`);
 }
 
 // ---------- every frame

@@ -3,6 +3,7 @@ import { Flood, G } from '../js/solver.js';
 import { breach } from '../js/breach.js';
 import { lastCall, route, tobler } from '../js/escape.js';
 import { carveChannel, drainPath, makeSink, project, unproject } from '../js/terrain.js';
+import { readTile, homesAndPlaces } from '../js/osm.js';
 
 let failed = 0;
 const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${name}  ${detail}`); };
@@ -63,4 +64,12 @@ const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? 'pa
   check('channel through a downstream wall never climbs', up <= 0, `${path.length} cells`);
 }
 { const [x, y] = project(32.6594, 22.5771, 12), [la, lo] = unproject(x, y, 12); check('map projection round trip', Math.hypot(la - 32.6594, lo - 22.5771) < 1e-9, 'ok'); }
+{ // 8. The map tile reader, on a tile written here by hand: one building with a courtyard, one that belongs to the next tile.
+  const num = (v) => { const o = []; do { o.push((v & 127) | (v > 127 ? 128 : 0)); v >>>= 7; } while (v); return o; }, part = (f, b) => [...num(f * 8 + 2), ...num(b.length), ...b], zig = (n) => num(n < 0 ? -2 * n - 1 : 2 * n);
+  const ring = (P, from) => { let [x, y] = from; const o = [...num(9)]; P.forEach(([a, b], i) => { if (i === 1) o.push(...num((P.length - 1) * 8 + 2)); o.push(...zig(a - x), ...zig(b - y)); x = a; y = b; }); from[0] = x; from[1] = y; return [...o, ...num(15)]; }, at = [0, 0], at2 = [0, 0];
+  const a = [...ring([[1000, 1000], [1400, 1000], [1400, 1200], [1000, 1200]], at), ...ring([[1100, 1050], [1100, 1150], [1300, 1150], [1300, 1050]], at)], b = ring([[4100, 10], [4130, 10], [4130, 40], [4100, 40]], at2), building = (g) => part(2, [...num(24), 3, ...part(4, g)]);
+  const tile = Uint8Array.from(part(3, [...part(1, [...new TextEncoder().encode('buildings')]), ...building(a), ...building(b), ...num(40), ...num(4096)])), t = readTile(tile.buffer, ['buildings']).buildings;
+  const arrival = new Float32Array(256 * 256).fill(Infinity); arrival[200 * 256 + 200] = 60; const r = await homesAndPlaces({ nx: 256, ny: 256, wx: 256 * 8000, wy: 256 * 5000, zoom: 14, arrival }, { get: async (u) => ({ ok: true, arrayBuffer: async () => u.endsWith('/14/8000/5000.mvt') ? tile.buffer : new ArrayBuffer(0) }) });
+  check('map tile reader finds the one building', t.size === 4096 && t.items.length === 2 && r.homes.length === 2 && r.homes[0] === 75 * 64 && r.homes[1] === Math.round(1100 / 16 * 64), `${r.homes.length / 2} home at ${r.homes[0] / 64}, ${r.homes[1] / 64}`);
+}
 console.log(failed ? `\n${failed} FAILED` : '\nall passed'); process.exit(failed ? 1 : 0);

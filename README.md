@@ -44,7 +44,7 @@ We found no public tool that takes any dam in the world and tells one front door
 
 ## How it works
 
-No libraries, no build step, no API keys. About 900 lines of JavaScript.
+No libraries, no build step, no API keys. About 950 long lines of JavaScript in `js/`.
 
 1. **Ground.** 16 open elevation tiles around the dam. The code follows the river down from the dam and removes false walls that radar maps leave across valleys (`js/terrain.js`).
 2. **Breach.** Peak flow from Froehlich's 1995 equation, fitted to real dam failures (`js/breach.js`).
@@ -54,7 +54,8 @@ No libraries, no build step, no API keys. About 900 lines of JavaScript.
    `last(x) = min( arrival(x), max over neighbours y of min( last(y), arrival(y) ) − walk(x→y) )`
 
    For every spot it gives the last second you can leave on foot and still never meet the water. Walking speed depends on slope (Tobler's function) at 60 % of a fit adult's pace. The red shadow is every spot that is dry now but past its last call (`js/escape.js`).
-5. **Picture.** Raw WebGL2. Each light is one mapped building (`js/view.js`).
+5. **Homes.** Buildings and towns come from OpenStreetMap vector tiles, read by a small decoder of our own (`js/osm.js`).
+6. **Picture.** Raw WebGL2. Each light is one mapped building (`js/view.js`).
 
 ## Does it match the real flood?
 
@@ -68,7 +69,7 @@ We compared it with what was published about Derna. Run `node tools/validate.mjs
 
 Time and area are close. **The number of buildings is too low**, so read our counts of homes as a lower bound.
 
-`npm test` runs 11 checks. They include an exact dam-break solution (0.5 % error in depth), conservation of water, a lake that must stay still, and 300 simulated walkers who leave just before their last call. None of them is caught.
+`npm test` runs 12 checks. They include an exact dam-break solution (0.5 % error in depth), conservation of water, a lake that must stay still, and 300 simulated walkers who leave just before their last call. None of them is caught.
 
 ## What it can't do
 
@@ -78,7 +79,7 @@ Time and area are close. **The number of buildings is too low**, so read our cou
 - **It assumes a bad case.** The dam is full and opens completely in 6 minutes, and dams further down fail too.
 - **People are simplified.** One walking speed and 3 minutes to get out of the door. No crowds, rain, darkness or disability.
 - **Very large dams are beyond the data** behind the breach equation. The app says so when you pick one.
-- **Live runs depend on free public servers.** If OpenStreetMap's server is busy, the water and routes still work but the homes are missing. Many dams have no recorded height, so the app makes a guess, says so, and lets you correct it.
+- **Live runs depend on free public servers** for the ground and the buildings. If the building server is down, the water and routes still work but the homes are missing. Many dams have no recorded height, so the app makes a guess, says so, and lets you correct it.
 - **The card hasn't been tested with people.** We don't know yet if a family would keep it or follow it. That is the next thing to find out.
 - **The translations were written by AI.** No native speaker has checked them yet, so don't hand them out.
 
@@ -92,7 +93,7 @@ Then open http://localhost:8137. You need Node.js 20 or newer and a browser with
 
 | Command | What it does |
 |---|---|
-| `npm test` | The 11 physics and escape checks |
+| `npm test` | The 12 checks |
 | `node tools/facts.mjs` | Every number in the Derna story |
 | `node tools/any-dam.mjs 53.3264 -1.9907 24 1.288 "Toddbrook" out/t.bin.gz` | Any dam without a browser |
 | `node tools/film.mjs out/film 30` | Shoots the demo video from the running page |
