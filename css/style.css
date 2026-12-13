@@ -38,11 +38,11 @@ nav button:hover, nav button.on { color: var(--ink); border-color: var(--lamp); 
 #track { position: relative; flex: 1; touch-action: none; cursor: pointer; } #curve { width: 100%; height: 100%; display: block; }
 #head { position: absolute; top: 0; bottom: 16px; width: 2px; background: var(--ink); pointer-events: none; }
 #siren { position: absolute; top: -16px; bottom: 16px; width: 40px; margin-left: -20px; cursor: ew-resize; touch-action: none; display: none; } #siren i { position: absolute; left: 19px; top: 14px; bottom: 0; width: 2px; background: var(--safe); } #siren::before { content: ''; position: absolute; left: 11px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 6px #8fd19a33; }
-#siren span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 15px; color: var(--safe); } body.siren #siren { display: block; }
+#siren span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 15px; color: var(--safe); } body.siren #siren { display: block; } body:has(#here:not([hidden])) #hud dl { display: none; }
 
-#labels div { position: fixed; left: 0; top: 0; font-size: 14px; font-weight: 600; color: #d9d7d2; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: none; will-change: transform; }
+#labels div { position: fixed; left: 9px; top: 0; font-size: 14px; font-weight: 600; color: #d9d7d2; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: none; will-change: transform; }
 #labels div::before { content: ''; position: absolute; left: -11px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-#labels .you { font-size: 17px; font-weight: 800; color: #fff; } #labels .you::before { left: -29px; top: -1px; width: 20px; height: 20px; background: none; box-shadow: 0 0 0 2.5px #fff; animation: beat 1.5s infinite; } @keyframes beat { 50% { box-shadow: 0 0 0 2.5px #fff, 0 0 0 13px #ffffff2b; } }
+#labels .you { left: 19px; font-size: 17px; font-weight: 800; color: #fff; } #labels .you::before { left: -29px; top: -1px; width: 20px; height: 20px; background: none; box-shadow: 0 0 0 2.5px #fff; animation: beat 1.5s infinite; } @keyframes beat { 50% { box-shadow: 0 0 0 2.5px #fff, 0 0 0 13px #ffffff2b; } }
 #labels .sound { color: var(--water); font-size: 18px; font-weight: 800; } #labels .sound::before { display: none; } #labels .good { color: var(--safe); font-weight: 800; font-size: 16px; } #labels .dam { color: var(--lamp); }
 
 #here, #pick, #busy { position: fixed; z-index: 6; background: #0b0d11f2; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
