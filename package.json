@@ -1,0 +1,1 @@
+{ "name": "which-way-is-up", "private": true, "type": "module", "scripts": { "test": "node tests/run.mjs", "start": "node tools/serve.mjs" } }

@@ -76,6 +76,11 @@ export class Flood {
       const x0 = (b % bx) * B, y0 = ((b / bx) | 0) * B, x1 = Math.min(x0 + B, nx), y1 = Math.min(y0 + B, ny);
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         const i = y * nx + x, hi = h[i];
+        if (hi > 0) { // closed walls at the map edge push back with the water's own pressure
+          const p = k * 0.5 * G * hi * hi;
+          if (x === 0) dqx[i] += p; if (x === nx - 1) dqx[i] -= p;
+          if (y === 0) dqy[i] += p; if (y === ny - 1) dqy[i] -= p;
+        }
         for (let ax = 0; ax < 2; ax++) {
           if (ax === 0 ? x + 1 >= nx : y + 1 >= ny) continue;
           const j = ax === 0 ? i + 1 : i + nx, hj = h[j];
